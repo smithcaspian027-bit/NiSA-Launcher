@@ -46,3 +46,64 @@ jobs:
           name: NiSA-Launcher-${{ github.sha }}
           path: launcher/build/out/NiSA_*-local.apk
           if-no-files-found: error
+
+  publish-release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Download built APK
+        uses: actions/download-artifact@v8
+        with:
+          name: NiSA-Launcher-${{ github.sha }}
+          path: release-apk
+
+      - name: Read and validate app version
+        id: app-version
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import xml.etree.ElementTree as ET
+
+          manifest = ET.parse("launcher/app/src/main/AndroidManifest.xml").getroot()
+          version = manifest.get("{http://schemas.android.com/apk/res/android}versionName")
+          if not version or not re.fullmatch(r"[0-9]+(?:\.[0-9]+)*(?:[-+][A-Za-z0-9.-]+)?", version):
+              raise SystemExit("Android versionName is not a valid release version")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("version=" + version + "\n")
+          PY
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.app-version.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v${VERSION}"
+          source_apk="$(find release-apk -maxdepth 1 -type f -name 'NiSA_*-local.apk' -print -quit)"
+          if [[ -z "$source_apk" ]]; then
+            echo "Built APK artifact was not found" >&2
+            exit 1
+          fi
+
+          asset="NiSA-Launcher-${tag}.apk"
+          title="NiSA Launcher ${tag}"
+          notes="Automated APK build from main at ${GITHUB_SHA}."
+          cp "$source_apk" "$asset"
+
+          git tag --force "$tag" "$GITHUB_SHA"
+          git push origin "refs/tags/${tag}" --force
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$asset" --clobber
+            gh release edit "$tag" --title "$title" --notes "$notes"
+          else
+            gh release create "$tag" "$asset" --target "$GITHUB_SHA" \
+              --title "$title" --notes "$notes" --verify-tag
+          fi
