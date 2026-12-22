@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.PorterDuff;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -48,7 +49,7 @@ public class MinimNavCard extends RoundedCard {
         void onBrandClick();
     }
 
-    private final MinimCarView car;
+    private final FrameLayout mapPlaceholder;
     private final LinearLayout topCard;
     private final LinearLayout nvMain;
     private final ImageView arrow;
@@ -100,7 +101,9 @@ public class MinimNavCard extends RoundedCard {
         LinearLayout col = Ui.col(c);
         addView(col, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
-        car = new MinimCarView(c);
+        mapPlaceholder = new FrameLayout(c);
+        mapPlaceholder.setBackground(Ui.glass(16f, MinimSkin.panelFill(), MinimSkin.panelBrd()));
+        col.addView(mapPlaceholder, Ui.lp(LayoutParams.MATCH_PARENT, 0, 1f));
 
         /* ---- 顶部卡（theme_minim_item_nav_top_bg，圆角 18） ---- */
         topCard = Ui.col(c);
@@ -209,9 +212,6 @@ public class MinimNavCard extends RoundedCard {
         col.addView(camPanel, Ui.lpm(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
                 0, 24, 10, 0, 0));
 
-        /* 车模住弹性空档（weight=1）：信息面板多占一分它就矮一分，空闲时吃满。 */
-        col.addView(car, Ui.lp(LayoutParams.MATCH_PARENT, 0, 1f));
-
         /* ---- cj 信息条（导航中；与快捷行互斥，t() 实证） ---- */
         cjBar = Ui.row(c);
         cjBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -288,6 +288,10 @@ public class MinimNavCard extends RoundedCard {
 
     public void setListener(Listener l) {
         listener = l;
+    }
+
+    public FrameLayout getMapPlaceholder() {
+        return mapPlaceholder;
     }
 
     private int s(float base) {
