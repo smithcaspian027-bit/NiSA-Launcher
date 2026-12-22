@@ -115,6 +115,10 @@ public class HomeScreen extends FrameLayout {
 
     public void refreshHomeLock() { pageMinim.refreshHomeLock(); }
 
+    public void onHostPause() { pageMinim.onHostPause(); }
+
+    public void onHostResume() { pageMinim.onHostResume(); }
+
     public boolean isMinimBrandLongPressed() {
         return pageIndex == 2 && pageMinim.isBrandLongPressed();
     }
