@@ -106,6 +106,7 @@ public class HomeScreen extends FrameLayout {
     /** 极简页专用浅色壁纸（只在页 2 可见，见 {@link MinimPaperView}）。 */
     private final MinimPaperView minimPaper;
     private boolean dynamicWallpaper;
+    private boolean hostResumed;
 
     public void setDynamicWallpaper(boolean dynamic) {
         dynamicWallpaper = dynamic;
@@ -114,6 +115,16 @@ public class HomeScreen extends FrameLayout {
     }
 
     public void refreshHomeLock() { pageMinim.refreshHomeLock(); }
+
+    public void onHostResume() {
+        hostResumed = true;
+        pageMinim.setHostActive(pageIndex == 2);
+    }
+
+    public void onHostPause() {
+        hostResumed = false;
+        pageMinim.setHostActive(false);
+    }
 
     public boolean isMinimBrandLongPressed() {
         return pageIndex == 2 && pageMinim.isBrandLongPressed();
@@ -497,6 +508,7 @@ public class HomeScreen extends FrameLayout {
             v.setVisibility(i == index ? VISIBLE : INVISIBLE);
         }
         pageIndex = index;
+        pageMinim.setHostActive(hostResumed && pageIndex == 2);
 
         /* v2.2.0：顶栏常驻所有页面。极简页浅色纸底的深浅切换由 Activity 在
          * showPage/onPageChanged 里调 statusBar.setLightMode()。 */

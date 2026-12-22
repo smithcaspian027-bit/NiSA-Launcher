@@ -3,6 +3,7 @@ package io.github.ybshayu.ns.ui.minim;
 import android.content.Context;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -22,7 +23,7 @@ import io.github.ybshayu.ns.ui.home.TrafficSignalStrip;
  *
  * <pre>
  * 卡面      theme_minim_item_nav_bg（浅色天光）/ _drak（深色）
- * 中部空档  MinimEmbeddedAppView（ActivityView 承载用户选择的外部应用）
+ * 中部空档  透明占位区（向已选高德悬浮版发送屏幕边界广播）
  * 顶部卡    theme_minim_item_nav_top_bg 圆角 18（白天 80% 白 / 夜间 8% 白）
  *   转向箭头 hud_sou1..28（与卡片页/信息页共用映射）
  *   车道      land_N（mm_land_N，40×55，昼夜取图相反）+ 1dp 分隔线
@@ -48,7 +49,8 @@ public class MinimNavCard extends RoundedCard {
         void onBrandClick();
     }
 
-    private final MinimEmbeddedAppView embeddedApp;
+    private final FrameLayout mapPlaceholder;
+    private final MinimMapWindowController mapWindow;
     private final LinearLayout topCard;
     private final LinearLayout nvMain;
     private final ImageView arrow;
@@ -93,14 +95,52 @@ public class MinimNavCard extends RoundedCard {
         bg.setCornerRadius(0f);
         setBackground(bg);
 
-        /* ---- 内嵌应用区域：跟随卡片弹性空档自动缩放，不使用独立窗口。 ---- */
+        /* ---- 透明地图占位区：高德浮窗由外部应用绘制，卡片只提供边界。 ---- */
 
         LinearLayout col = Ui.col(c);
         addView(col, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
-        embeddedApp = new MinimEmbeddedAppView(c, prefs);
-        embeddedApp.setBackground(Ui.glass(16f, MinimSkin.panelFill(), MinimSkin.panelBrd()));
-        col.addView(embeddedApp, Ui.lp(LayoutParams.MATCH_PARENT, 0, 1f));
+        LinearLayout mapSlot = Ui.col(c);
+        LinearLayout mapTools = Ui.row(c);
+        mapTools.setGravity(Gravity.CENTER_VERTICAL);
+        TextView selectedMap = Ui.text(c, "未选择地图", 12, MinimSkin.tx2(), false);
+        selectedMap.setSingleLine(true);
+        selectedMap.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        mapTools.addView(selectedMap, new LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f));
+
+        FrameLayout mapArea = new FrameLayout(c);
+        mapPlaceholder = new FrameLayout(c);
+        mapArea.addView(mapPlaceholder, new FrameLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        TextView mapStatus = Ui.text(c, "", 13, MinimSkin.tx2(), false);
+        mapStatus.setGravity(Gravity.CENTER);
+        mapStatus.setPadding(s(10), s(6), s(10), s(6));
+        FrameLayout.LayoutParams statusLp = new FrameLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        mapArea.addView(mapStatus, statusLp);
+        mapSlot.addView(mapArea, Ui.lp(LayoutParams.MATCH_PARENT, 0, 1f));
+        col.addView(mapSlot, Ui.lp(LayoutParams.MATCH_PARENT, 0, 1f));
+        mapWindow = new MinimMapWindowController(c, mapPlaceholder, selectedMap, mapStatus, prefs);
+        TextView chooseMap = Ui.text(c, "选择地图应用", 12, MinimSkin.acc(), true);
+        chooseMap.setGravity(Gravity.CENTER);
+        chooseMap.setPadding(s(8), 0, s(8), 0);
+        chooseMap.setOnClickListener(new OnClickListener() {
+            public void onClick(View view) {
+                mapWindow.showAppChooser();
+            }
+        });
+        mapTools.addView(chooseMap, Ui.lp(LayoutParams.WRAP_CONTENT, 34));
+
+        TextView protocolSettings = Ui.text(c, "协议", 12, MinimSkin.acc(), false);
+        protocolSettings.setGravity(Gravity.CENTER);
+        protocolSettings.setPadding(s(8), 0, s(4), 0);
+        protocolSettings.setOnClickListener(new OnClickListener() {
+            public void onClick(View view) {
+                mapWindow.showProtocolSettings();
+            }
+        });
+        mapTools.addView(protocolSettings, Ui.lp(LayoutParams.WRAP_CONTENT, 34));
+        mapSlot.addView(mapTools, 0, Ui.lpm(LayoutParams.MATCH_PARENT, 36, 0, 12, 14, 12, 0));
 
         /* ---- 顶部卡（theme_minim_item_nav_top_bg，圆角 18） ---- */
         topCard = Ui.col(c);
@@ -285,6 +325,22 @@ public class MinimNavCard extends RoundedCard {
 
     public void setListener(Listener l) {
         listener = l;
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        mapWindow.attach();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        mapWindow.detach();
+        super.onDetachedFromWindow();
+    }
+
+    public void setMapWindowEnabled(boolean enabled) {
+        mapWindow.setEnabled(enabled && isShown());
     }
 
     private int s(float base) {

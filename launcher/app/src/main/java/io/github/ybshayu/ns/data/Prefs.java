@@ -286,8 +286,22 @@ public final class Prefs {
 
     private static final String K_MINIM_SLOTS = "minimSlots";
     private static final String K_MINIM_EXPAND = "minimExpand";
-    private static final String K_MINIM_EMBEDDED_APP_PACKAGE = "minimEmbeddedAppPackage";
-    private static final String K_MINIM_EMBEDDED_APP_COMPONENT = "minimEmbeddedAppComponent";
+    private static final String K_MINIM_MAP_APP_PACKAGE = "minimMapAppPackage";
+    private static final String K_MINIM_MAP_SHOW_ACTION = "minimMapShowAction";
+    private static final String K_MINIM_MAP_HIDE_ACTION = "minimMapHideAction";
+    private static final String K_MINIM_MAP_X_EXTRA = "minimMapXExtra";
+    private static final String K_MINIM_MAP_Y_EXTRA = "minimMapYExtra";
+    private static final String K_MINIM_MAP_RIGHT_EXTRA = "minimMapRightExtra";
+    private static final String K_MINIM_MAP_BOTTOM_EXTRA = "minimMapBottomExtra";
+    private static final String K_MINIM_MAP_USE_EDGES = "minimMapUseEdges";
+
+    /** Budi floating-map protocol; w/h carry right/bottom coordinates by default. */
+    public static final String DEFAULT_MINIM_MAP_SHOW_ACTION = "com.autonavi.plus.showmap";
+    public static final String DEFAULT_MINIM_MAP_HIDE_ACTION = "com.autonavi.plus.closemap";
+    public static final String DEFAULT_MINIM_MAP_X_EXTRA = "x";
+    public static final String DEFAULT_MINIM_MAP_Y_EXTRA = "y";
+    public static final String DEFAULT_MINIM_MAP_RIGHT_EXTRA = "w";
+    public static final String DEFAULT_MINIM_MAP_BOTTOM_EXTRA = "h";
 
     /** 三槽卡型，逗号分隔（0导航 1音乐 2天气应用）。空 = 用默认。 */
     public String getMinimSlots() {
@@ -307,18 +321,56 @@ public final class Prefs {
         sp.edit().putInt(K_MINIM_EXPAND, idx).apply();
     }
 
-    public String getMinimEmbeddedAppPackage() {
-        return sp.getString(K_MINIM_EMBEDDED_APP_PACKAGE, "");
+    public String getMinimMapAppPackage() {
+        return sp.getString(K_MINIM_MAP_APP_PACKAGE, "");
     }
 
-    public String getMinimEmbeddedAppComponent() {
-        return sp.getString(K_MINIM_EMBEDDED_APP_COMPONENT, "");
-    }
-
-    public void setMinimEmbeddedApp(String packageName, String componentName) {
+    public void setMinimMapApp(String packageName) {
         sp.edit()
-                .putString(K_MINIM_EMBEDDED_APP_PACKAGE, packageName == null ? "" : packageName)
-                .putString(K_MINIM_EMBEDDED_APP_COMPONENT, componentName == null ? "" : componentName)
+                .putString(K_MINIM_MAP_APP_PACKAGE, packageName == null ? "" : packageName)
+                .apply();
+    }
+
+    public String getMinimMapShowAction() {
+        return sp.getString(K_MINIM_MAP_SHOW_ACTION, DEFAULT_MINIM_MAP_SHOW_ACTION);
+    }
+
+    public String getMinimMapHideAction() {
+        return sp.getString(K_MINIM_MAP_HIDE_ACTION, DEFAULT_MINIM_MAP_HIDE_ACTION);
+    }
+
+    public String getMinimMapXExtra() {
+        return sp.getString(K_MINIM_MAP_X_EXTRA, DEFAULT_MINIM_MAP_X_EXTRA);
+    }
+
+    public String getMinimMapYExtra() {
+        return sp.getString(K_MINIM_MAP_Y_EXTRA, DEFAULT_MINIM_MAP_Y_EXTRA);
+    }
+
+    public String getMinimMapRightExtra() {
+        return sp.getString(K_MINIM_MAP_RIGHT_EXTRA, DEFAULT_MINIM_MAP_RIGHT_EXTRA);
+    }
+
+    public String getMinimMapBottomExtra() {
+        return sp.getString(K_MINIM_MAP_BOTTOM_EXTRA, DEFAULT_MINIM_MAP_BOTTOM_EXTRA);
+    }
+
+    public boolean getMinimMapUseRightBottom() {
+        return sp.getBoolean(K_MINIM_MAP_USE_EDGES, true);
+    }
+
+    public void setMinimMapBroadcastProtocol(String showAction, String hideAction,
+                                             String xExtra, String yExtra,
+                                             String rightExtra, String bottomExtra,
+                                             boolean useRightBottom) {
+        sp.edit()
+                .putString(K_MINIM_MAP_SHOW_ACTION, showAction == null ? "" : showAction.trim())
+                .putString(K_MINIM_MAP_HIDE_ACTION, hideAction == null ? "" : hideAction.trim())
+                .putString(K_MINIM_MAP_X_EXTRA, xExtra == null ? "" : xExtra.trim())
+                .putString(K_MINIM_MAP_Y_EXTRA, yExtra == null ? "" : yExtra.trim())
+                .putString(K_MINIM_MAP_RIGHT_EXTRA, rightExtra == null ? "" : rightExtra.trim())
+                .putString(K_MINIM_MAP_BOTTOM_EXTRA, bottomExtra == null ? "" : bottomExtra.trim())
+                .putBoolean(K_MINIM_MAP_USE_EDGES, useRightBottom)
                 .apply();
     }
 
