@@ -76,7 +76,6 @@ public class MinimHome extends FrameLayout {
     private MinimNavCard navCard;
     private MinimMusicCard musicCard;
     private MinimAppCard appCard;
-    private MinimMapOverlay mapOverlay;
     private final View[] cardViews = new View[3];
 
     /** slots[i] = 第 i 槽的卡型。 */
@@ -94,7 +93,6 @@ public class MinimHome extends FrameLayout {
     private int swapTo = -1;
     /** 长按拾起（拾起后横拖才换位）。 */
     private boolean pickedUp;
-    private boolean hostResumed = true;
 
     public MinimHome(Context c, AppRepo repo, Prefs prefs) {
         super(c);
@@ -111,7 +109,6 @@ public class MinimHome extends FrameLayout {
         addView(row, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         buildCards(c);
-        mapOverlay = new MinimMapOverlay(c, navCard.getMapPlaceholder());
         brand = new BrandControl(c);
         addView(brand, Ui.flpm(88, 48, Gravity.TOP | Gravity.START, 22, 0, 0, 0));
     }
@@ -119,7 +116,7 @@ public class MinimHome extends FrameLayout {
     /* ---------- 卡片装配 ---------- */
 
     private void buildCards(Context c) {
-        navCard = new MinimNavCard(c);
+        navCard = new MinimNavCard(c, prefs);
         musicCard = new MinimMusicCard(c);
         appCard = new MinimAppCard(c, repo, prefs);
         cardViews[NAV] = navCard;
@@ -190,14 +187,8 @@ public class MinimHome extends FrameLayout {
         /* v1.9.29：旧应用卡还注册在 AppRepo 上，重建前必须摘掉，否则每次
          * 昼夜切换都会多留一个监听器，应用列表变化时越积越多的卡一起 rebuild。 */
         if (appCard != null) repo.removeListener(appCard);
-        if (mapOverlay != null) mapOverlay.detach();
         row.removeAllViews();
         buildCards(getContext());
-        mapOverlay = new MinimMapOverlay(getContext(), navCard.getMapPlaceholder());
-        if (getWindowToken() != null) {
-            mapOverlay.attach();
-            mapOverlay.setEnabled(hostResumed && getVisibility() == VISIBLE);
-        }
         refreshHomeLock();
     }
 
@@ -205,42 +196,6 @@ public class MinimHome extends FrameLayout {
     public void onShown() {
         refreshHomeLock();
         if (appCard != null) appCard.onShown();
-        if (mapOverlay != null) mapOverlay.setEnabled(hostResumed && getVisibility() == VISIBLE);
-    }
-
-    public void onHostPause() {
-        hostResumed = false;
-        if (mapOverlay != null) mapOverlay.setEnabled(false);
-    }
-
-    public void onHostResume() {
-        hostResumed = true;
-        if (mapOverlay != null && getWindowToken() != null) {
-            mapOverlay.setEnabled(getVisibility() == VISIBLE);
-        }
-    }
-
-    @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        if (mapOverlay != null) {
-            mapOverlay.attach();
-            mapOverlay.setEnabled(hostResumed && getVisibility() == VISIBLE);
-        }
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        if (mapOverlay != null) mapOverlay.detach();
-        super.onDetachedFromWindow();
-    }
-
-    @Override
-    protected void onVisibilityChanged(View changedView, int visibility) {
-        super.onVisibilityChanged(changedView, visibility);
-        if (mapOverlay != null && changedView == this) {
-            mapOverlay.setEnabled(hostResumed && visibility == VISIBLE);
-        }
     }
 
     public void refreshHomeLock() {

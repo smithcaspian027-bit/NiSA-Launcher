@@ -1,16 +1,15 @@
 package io.github.ybshayu.ns.ui.minim;
 
 import android.content.Context;
-import android.graphics.PorterDuff;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import io.github.ybshayu.ns.R;
 import io.github.ybshayu.ns.data.DataHub;
+import io.github.ybshayu.ns.data.Prefs;
 import io.github.ybshayu.ns.ui.LaneStripView;
 import io.github.ybshayu.ns.ui.Palette;
 import io.github.ybshayu.ns.ui.Ui;
@@ -23,7 +22,7 @@ import io.github.ybshayu.ns.ui.home.TrafficSignalStrip;
  *
  * <pre>
  * 卡面      theme_minim_item_nav_bg（浅色天光）/ _drak（深色）
- * 车模      MinimCarView（v2.9.0 起路面移除，车模住弹性空档，昼夜双图）
+ * 中部空档  MinimEmbeddedAppView（ActivityView 承载用户选择的外部应用）
  * 顶部卡    theme_minim_item_nav_top_bg 圆角 18（白天 80% 白 / 夜间 8% 白）
  *   转向箭头 hud_sou1..28（与卡片页/信息页共用映射）
  *   车道      land_N（mm_land_N，40×55，昼夜取图相反）+ 1dp 分隔线
@@ -49,7 +48,7 @@ public class MinimNavCard extends RoundedCard {
         void onBrandClick();
     }
 
-    private final FrameLayout mapPlaceholder;
+    private final MinimEmbeddedAppView embeddedApp;
     private final LinearLayout topCard;
     private final LinearLayout nvMain;
     private final ImageView arrow;
@@ -82,7 +81,7 @@ public class MinimNavCard extends RoundedCard {
     private int lastTmcHash = Integer.MIN_VALUE;
     private int lastArrowRes = Integer.MIN_VALUE;
 
-    public MinimNavCard(Context c) {
+    public MinimNavCard(Context c, Prefs prefs) {
         super(c);
         /* 卡底：垂直渐变（昼 210,221,239→244,246,248 / 夜 42,60,89→40,50,69） */
         android.graphics.drawable.GradientDrawable bg =
@@ -94,16 +93,14 @@ public class MinimNavCard extends RoundedCard {
         bg.setCornerRadius(0f);
         setBackground(bg);
 
-        /* ---- 车模（v2.9.0：路面移除；车模住竖向布局流的弹性空档，见 MinimCarView。
-         * 放在 col 末尾 spacer 的位置——顶部卡/红绿灯/电子眼/车道行占多少它就让多少，
-         * 车底贴向 cj 条/快捷行一侧，结构上永远压不到其它内容。 ---- */
+        /* ---- 内嵌应用区域：跟随卡片弹性空档自动缩放，不使用独立窗口。 ---- */
 
         LinearLayout col = Ui.col(c);
         addView(col, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
-        mapPlaceholder = new FrameLayout(c);
-        mapPlaceholder.setBackground(Ui.glass(16f, MinimSkin.panelFill(), MinimSkin.panelBrd()));
-        col.addView(mapPlaceholder, Ui.lp(LayoutParams.MATCH_PARENT, 0, 1f));
+        embeddedApp = new MinimEmbeddedAppView(c, prefs);
+        embeddedApp.setBackground(Ui.glass(16f, MinimSkin.panelFill(), MinimSkin.panelBrd()));
+        col.addView(embeddedApp, Ui.lp(LayoutParams.MATCH_PARENT, 0, 1f));
 
         /* ---- 顶部卡（theme_minim_item_nav_top_bg，圆角 18） ---- */
         topCard = Ui.col(c);
@@ -288,10 +285,6 @@ public class MinimNavCard extends RoundedCard {
 
     public void setListener(Listener l) {
         listener = l;
-    }
-
-    public FrameLayout getMapPlaceholder() {
-        return mapPlaceholder;
     }
 
     private int s(float base) {

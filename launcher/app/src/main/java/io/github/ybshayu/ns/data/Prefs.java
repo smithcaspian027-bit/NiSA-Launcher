@@ -286,6 +286,8 @@ public final class Prefs {
 
     private static final String K_MINIM_SLOTS = "minimSlots";
     private static final String K_MINIM_EXPAND = "minimExpand";
+    private static final String K_MINIM_EMBEDDED_APP_PACKAGE = "minimEmbeddedAppPackage";
+    private static final String K_MINIM_EMBEDDED_APP_COMPONENT = "minimEmbeddedAppComponent";
 
     /** 三槽卡型，逗号分隔（0导航 1音乐 2天气应用）。空 = 用默认。 */
     public String getMinimSlots() {
@@ -303,6 +305,21 @@ public final class Prefs {
 
     public void setMinimExpand(int idx) {
         sp.edit().putInt(K_MINIM_EXPAND, idx).apply();
+    }
+
+    public String getMinimEmbeddedAppPackage() {
+        return sp.getString(K_MINIM_EMBEDDED_APP_PACKAGE, "");
+    }
+
+    public String getMinimEmbeddedAppComponent() {
+        return sp.getString(K_MINIM_EMBEDDED_APP_COMPONENT, "");
+    }
+
+    public void setMinimEmbeddedApp(String packageName, String componentName) {
+        sp.edit()
+                .putString(K_MINIM_EMBEDDED_APP_PACKAGE, packageName == null ? "" : packageName)
+                .putString(K_MINIM_EMBEDDED_APP_COMPONENT, componentName == null ? "" : componentName)
+                .apply();
     }
 
     /* ---------- 快捷面板（卡片主页两侧上滑弹出的 2×2 四应用，与常用应用独立保存） ---------- */

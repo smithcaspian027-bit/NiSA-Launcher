@@ -499,7 +499,6 @@ public class HomeActivity extends Activity implements ThemeState.Listener {
     @Override
     protected void onResume() {
         super.onResume();
-        if (home != null) home.onHostResume();
         if (trafficReplay != null) trafficReplay.resume();
         wallpaperResumed = true;
         home.refreshHomeLock();
@@ -514,7 +513,6 @@ public class HomeActivity extends Activity implements ThemeState.Listener {
 
     @Override
     protected void onPause() {
-        if (home != null) home.onHostPause();
         super.onPause();
         if (trafficReplay != null) trafficReplay.pause();
         wallpaperResumed = false;

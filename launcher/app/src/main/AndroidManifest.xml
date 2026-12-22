@@ -21,7 +21,6 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- 天气（高德官网接口，无 key）：没有网络时天气整段隐藏，不影响其它功能 -->
     <uses-permission android:name="android.permission.INTERNET" />
 
