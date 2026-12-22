@@ -41,7 +41,7 @@ jobs:
           --java-home "$JAVA_HOME"
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: NiSA-Launcher-${{ github.sha }}
           path: launcher/build/out/NiSA_*-local.apk
