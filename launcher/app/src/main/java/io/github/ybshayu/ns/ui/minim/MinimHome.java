@@ -93,6 +93,7 @@ public class MinimHome extends FrameLayout {
     private int swapTo = -1;
     /** 长按拾起（拾起后横拖才换位）。 */
     private boolean pickedUp;
+    private boolean hostActive;
 
     public MinimHome(Context c, AppRepo repo, Prefs prefs) {
         super(c);
@@ -172,6 +173,7 @@ public class MinimHome extends FrameLayout {
 
         buildRow();
         applyWallpaperTransparency();
+        navCard.setMapWindowEnabled(hostActive && isShown());
     }
 
     private void applyWallpaperTransparency() {
@@ -187,8 +189,10 @@ public class MinimHome extends FrameLayout {
         /* v1.9.29：旧应用卡还注册在 AppRepo 上，重建前必须摘掉，否则每次
          * 昼夜切换都会多留一个监听器，应用列表变化时越积越多的卡一起 rebuild。 */
         if (appCard != null) repo.removeListener(appCard);
+        if (navCard != null) navCard.setMapWindowEnabled(false);
         row.removeAllViews();
         buildCards(getContext());
+        updateMapWindowVisibility();
         refreshHomeLock();
     }
 
@@ -196,6 +200,37 @@ public class MinimHome extends FrameLayout {
     public void onShown() {
         refreshHomeLock();
         if (appCard != null) appCard.onShown();
+        updateMapWindowVisibility();
+    }
+
+    public void setHostActive(boolean active) {
+        hostActive = active;
+        updateMapWindowVisibility();
+    }
+
+    private void updateMapWindowVisibility() {
+        if (navCard != null) {
+            navCard.setMapWindowEnabled(hostActive && isShown()
+                    && navCard.getVisibility() == VISIBLE);
+        }
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        updateMapWindowVisibility();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        if (navCard != null) navCard.setMapWindowEnabled(false);
+        super.onDetachedFromWindow();
+    }
+
+    @Override
+    protected void onVisibilityChanged(View changedView, int visibility) {
+        super.onVisibilityChanged(changedView, visibility);
+        updateMapWindowVisibility();
     }
 
     public void refreshHomeLock() {
@@ -388,6 +423,7 @@ public class MinimHome extends FrameLayout {
         applyCardExpandedStates();
         /* v1.9.29：换槽/展开后应用卡可能被重新挂到 row 上，补一次网格检查。 */
         if (appCard != null && appCard.getVisibility() == VISIBLE) appCard.onShown();
+        updateMapWindowVisibility();
     }
 
     /**
